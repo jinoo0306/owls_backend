@@ -6,7 +6,7 @@ const options: swaggerJsdoc.Options = {
     openapi: "3.0.0",
     info: {
       title: "OWLS Backend API",
-      version: "1.0.0",
+      version: "1.0.1",
       description: "부엉이들 오토바이 렌탈 서비스 백엔드 API 문서",
       contact: {
         name: "OWLS Team",

@@ -29,7 +29,7 @@ app.use("/api", api_1.router);
 app.get("/", (req, res) => {
     res.json({
         message: "OWLS Backend API",
-        version: "1.0.0",
+        version: "1.0.1",
         status: "running",
     });
 });

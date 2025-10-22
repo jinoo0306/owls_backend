@@ -1,4 +1,5 @@
 import { executeQuery } from "../config/database";
+import { AISummaryService } from "../services/AISummaryService";
 import { AIConversation } from "../types";
 
 // 채팅 히스토리 모델
@@ -83,19 +84,24 @@ export class ChatHistoryModel {
         },
       });
 
-      // 분석 정보 업데이트 (세션의 마지막 inquiry_detail 사용)
+      // 분석 정보는 나중에 전체 메시지를 기반으로 업데이트
+    });
+
+    // 각 대화에 대해 AI 기반 분석 수행
+    const conversations = Array.from(Object.values(sessionMap));
+    conversations.forEach((conversation) => {
+      const aiAnalysis = AISummaryService.analyzeConversation(
+        conversation.messages
+      );
       conversation.analysis = {
-        summary: this.generateSummary(row.question, row.answer),
-        requestType: row.request_text || this.extractRequestType(row.question),
-        inquiryDetails:
-          sessionLastInquiryDetail[sessionId] ||
-          this.extractRequestType(row.question),
-        recommendedAction:
-          row.recommended_solution || this.extractRecommendedAction(row.answer),
+        summary: aiAnalysis.summary,
+        requestType: aiAnalysis.requestType,
+        inquiryDetails: aiAnalysis.inquiryDetails,
+        recommendedAction: aiAnalysis.recommendedAction,
       };
     });
 
-    return Array.from(Object.values(sessionMap));
+    return conversations;
   }
 
   // 특정 사용자의 대화 조회
@@ -178,18 +184,24 @@ export class ChatHistoryModel {
         },
       });
 
+      // 분석 정보는 나중에 전체 메시지를 기반으로 업데이트
+    });
+
+    // 각 대화에 대해 AI 기반 분석 수행
+    const conversations = Array.from(Object.values(sessionMap));
+    conversations.forEach((conversation) => {
+      const aiAnalysis = AISummaryService.analyzeConversation(
+        conversation.messages
+      );
       conversation.analysis = {
-        summary: this.generateSummary(row.question, row.answer),
-        requestType: row.request_text || this.extractRequestType(row.question),
-        inquiryDetails:
-          sessionLastInquiryDetail[sessionId] ||
-          this.extractRequestType(row.question),
-        recommendedAction:
-          row.recommended_solution || this.extractRecommendedAction(row.answer),
+        summary: aiAnalysis.summary,
+        requestType: aiAnalysis.requestType,
+        inquiryDetails: aiAnalysis.inquiryDetails,
+        recommendedAction: aiAnalysis.recommendedAction,
       };
     });
 
-    return Array.from(Object.values(sessionMap));
+    return conversations;
   }
 
   // 답변 타입을 상태로 매핑
@@ -217,35 +229,5 @@ export class ChatHistoryModel {
     if (answer.includes("예약") || answer.includes("신청"))
       return "reservation_request";
     return "general_inquiry";
-  }
-
-  // 요청 타입 추출
-  private static extractRequestType(question: string): string {
-    if (question.includes("정비") || question.includes("점검"))
-      return "정비 서비스 문의";
-    if (question.includes("요금") || question.includes("렌탈"))
-      return "요금 문의";
-    if (question.includes("모델") || question.includes("추천"))
-      return "상품 문의";
-    if (question.includes("예약") || question.includes("신청"))
-      return "예약 요청";
-    return "일반 문의";
-  }
-
-  // 요약 생성
-  private static generateSummary(question: string, answer: string): string {
-    const questionWords = question.split(" ").slice(0, 5).join(" ");
-    return `${questionWords}에 대한 문의`;
-  }
-
-  // 권장 액션 추출
-  private static extractRecommendedAction(answer: string): string {
-    if (answer.includes("상담원") || answer.includes("연결"))
-      return "상담원 연결 필요";
-    if (answer.includes("방문") || answer.includes("예약"))
-      return "지점 방문 또는 예약 필요";
-    if (answer.includes("확인") || answer.includes("검토"))
-      return "추가 확인 필요";
-    return "AI 응답으로 해결 완료";
   }
 }
